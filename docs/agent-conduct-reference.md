@@ -63,7 +63,7 @@ A row in this table is one tool that this project's own materials name as used o
 | Tool | Purpose | Where it is used in this project |
 |------|---------|----------------------------------|
 | `python` | Runs the delivered package and the test suite; the interpreter the package targets (any current Python 3) | `PYTHONPATH=src python -m log_tally_cli tally <logfile>`, `PYTHONPATH=src python -m pytest` |
-| `python -m pip` | Installs the single development dependency; the tool itself is never installed | `python -m pip install pytest` |
+| `python -m pip` | Installs the single development dependency; the tool itself is never installed | `python -m pip install "pytest>=9.0.3"` |
 | `pytest` | Runs the three tests in `tests/test_tally.py` that cover the three named paths | `PYTHONPATH=src python -m pytest` from the repository root |
 | `python -m log_tally_cli` | The delivered entry point: counts log entries by level for one file | `PYTHONPATH=src python -m log_tally_cli tally app.log` |
 

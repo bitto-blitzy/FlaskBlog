@@ -53,11 +53,13 @@ The quoted path is the path as typed. A usage error, such as a missing subcomman
 
 ## Testing
 
-Install the test runner:
+Install the test runner, at version 9.0.3 or newer:
 
 ```console
-$ python -m pip install pytest
+$ python -m pip install "pytest>=9.0.3"
 ```
+
+That floor is not optional: pytest releases before 9.0.3 build their root temporary directory from the predictable path `/tmp/pytest-of-{user}` (CVE-2025-71176), and the fixture directories the suite writes into are created under it. pytest 9 requires Python 3.10 or newer and no 8.x release carries the fix, so run the suite with a Python 3.10 or newer interpreter; the tool itself still runs on any Python 3.
 
 Run the suite from the repository root:
 
