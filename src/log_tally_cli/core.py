@@ -5,6 +5,9 @@ are reported in. It performs no input or output, so the counting rule can be
 exercised with a plain string.
 """
 
+# Keep annotations unevaluated: this package targets Python 3.8 (NFR-3), where
+# the builtin generics and `X | None` unions used in the hints raise TypeError
+# at run time, so this import must not be removed as if it were redundant.
 from __future__ import annotations
 
 import re

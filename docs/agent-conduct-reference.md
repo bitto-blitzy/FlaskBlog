@@ -36,7 +36,23 @@ Fidelity: verbatim
 
 - Standard Python naming and structure: `snake_case` modules, functions and arguments, `UPPER_CASE` module constants (`LEVELS`, `OTHER`, `LEVEL_ORDER`, `LEVEL_PATTERN`), four-space indentation, standard-library imports before the intra-package import, no wildcard imports and no mutable module-level state. `Fidelity: summary`, shipped in `src/log_tally_cli/core.py`.
 - The structure is the two-module split: the entry module speaks to argv, the file and the streams and exits, while the core decides what a level is and in what order the counts print, holding no input, no output, no printing and no exiting. `Fidelity: summary`, shipped in `src/log_tally_cli/__main__.py` and `src/log_tally_cli/core.py`.
-- Error handling sits at the I/O boundary only: `OSError` is the only exception type caught, and it is caught at the three sites in `main` that meet an I/O boundary — around the block that opens, reads and tallies the file, where it yields status 1, and around the two writes, so that a consumer which has closed its end of the pipe, or an output device that cannot take the bytes, still ends the run with a documented status rather than Python's own shutdown traceback. There is no bare `except`, no `except Exception`, and no exception other than `OSError` is turned into a status. `Fidelity: summary`, shipped in `src/log_tally_cli/__main__.py`.
+- Error handling sits at the I/O boundary only, in the entry module, where four `except`
+  clauses at three sites catch `OSError`, `ValueError` and `MemoryError`. The status-1
+  diagnostic has a single writer, the private helper `_report_unreadable`, which catches
+  `(OSError, ValueError)` around its own print and flush, swaps in an in-memory sink when
+  that write fails so that no further write can reach standard output, and never changes the
+  caller's status. The block that opens, reads and tallies the file catches `OSError`, turned
+  into the status-1 line with the operating-system reason, and `MemoryError`, turned into the
+  same line with the reason `Cannot allocate memory`, so an over-budget read cannot become a
+  traceback. The loop that writes the results catches `(OSError, ValueError)`, where
+  `ValueError` covers a closed standard output and `UnicodeEncodeError` an ASCII-strict one;
+  the tally has already completed, so the run keeps status 0 and prints no traceback. A path
+  carrying an embedded NUL never reaches the open, where it would raise a `ValueError` that no
+  clause converts: a pre-check reports the status-1 line with the reason `embedded null byte`.
+  There is no bare `except` and no `except Exception`, and every failure a user can trigger
+  ends in a documented status, 0 for a completed tally, 1 for a file that cannot be read and 2
+  for a usage error, rather than in a Python traceback.
+  `Fidelity: summary`, shipped in `src/log_tally_cli/__main__.py`.
 - The logging decision is none: no logging framework is added, because the tool's two channels are its contract — results on standard output and a single diagnostic line on standard error. `Fidelity: summary`, shipped in `src/log_tally_cli/__main__.py`.
 - The code is self-documenting: a module docstring on every module and a docstring on every public function stating the contract, type hints on the functions that take or return a value, and comments only where a decision is not obvious from the code. `Fidelity: summary`, shipped in `src/log_tally_cli/core.py` and `src/log_tally_cli/__main__.py`.
 - The known pitfalls are avoided in the code that avoids them: a `Counter` built over a bare string counts characters, so `tally_lines` splits the text into lines before classifying them; `Counter.most_common()` orders ties by first encounter, which moves with the input, so the output order is an explicit sort on the count and on the level's position in `LEVEL_ORDER`; and nothing in the core prints. `Fidelity: summary`, shipped in `src/log_tally_cli/core.py`.
