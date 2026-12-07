@@ -1,118 +1,70 @@
-# FlaskBlog
+# log-tally-cli
 
-A modern blog application built with Flask, featuring a clean UI and powerful admin tools.
+Counts the entries in a log file by level: DEBUG, INFO, WARNING, ERROR and CRITICAL.
 
-> **Try the live demo at [flaskblog.dogukanurker.com](https://flaskblog.dogukanurker.com)** · self-hosted on my home server behind a Cloudflare Tunnel, auto-deployed on every push and reset nightly. See **[DEMO.md](docs/DEMO.md)** for how it's wired end to end.
+## Requirements
 
-![FlaskBlog Desktop](/images/DesktopLight.png)
-[Watch demo on YouTube](https://youtu.be/WyIpAlSp2RM) — [See screenshots (mobile/desktop, dark/light)](https://github.com/DogukanUrker/flaskBlog/tree/main/images)
+`python3` is the only requirement, and no packages need to be installed to run the tool: it uses the Python standard library only.
 
-## Features
+## Usage
 
-- **User System** - Registration, login, profiles with custom avatars
-- **Rich Editor** - Custom Markdown editor with toolbar for formatting posts
-- **Admin Panel** - Full control over users, posts, and comments
-- **Dark/Light Themes** - Automatic theme switching
-- **Categories** - Organize posts by topics
-- **Search** - Find posts quickly
-- **Responsive Design** - Works great on all devices
-- **Advanced Logging** - Powered by [Tamga](https://github.com/dogukanurker/tamga) logger
+Run the command from the repository root, naming the log file to tally:
 
-## Quick Start
-
-### Prerequisites
-
-- Python 3.10+
-- [astral/uv](https://docs.astral.sh/uv/)
-
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/DogukanUrker/flaskBlog.git
-cd flaskBlog
-
-# Install app dependencies and run
-make install-app
-make run
+```console
+$ PYTHONPATH=src python -m log_tally_cli tally <logfile>
 ```
 
-Visit `http://localhost:1283` in your browser.
+On success it prints one line per log level found, in the form `<LEVEL> <count>`, and exits with status 0. Rows are ordered by descending count, and levels with equal counts follow the fixed order DEBUG, INFO, WARNING, ERROR, CRITICAL, OTHER, so the same file always prints the same lines. A level with no matching lines is left out rather than printed as a zero, and a file with no lines prints nothing and still exits with status 0.
 
-### Docker
+Every line counts once, under the level of the leftmost level name on it that stands alone as a word. Matching ignores case, so `error` counts as `ERROR`, while `ERRORS` and `INFO_LEVEL` contain no free-standing level name. A line carrying more than one level name belongs to the first of them, and a line that carries no level name at all, a blank line among them, is counted under `OTHER`.
 
-```bash
-make docker        # Build and run with Docker
+Given a file named `app.log` holding:
+
+```text
+2024-06-01T09:15:02Z INFO Application starting
+2024-06-01T09:15:03Z DEBUG Loaded 12 configuration keys
+2024-06-01T09:17:45Z error Failed to reach upstream cache
+  at com.example.cache.CacheClient.connect(CacheClient.java:41)
+2024-06-01T09:18:02Z ERROR Upstream cache unreachable after 3 retries
 ```
 
-Or step by step:
+the command prints:
 
-```bash
-make docker-build  # Build the image
-make docker-run    # Run the container
+```console
+$ PYTHONPATH=src python -m log_tally_cli tally app.log
+ERROR 2
+DEBUG 1
+INFO 1
+OTHER 1
 ```
 
-### Configuration
+The lowercase `error` on the third line counts as `ERROR`, which is why that row reads 2, and the indented stack-trace line carries no level name, which is where `OTHER 1` comes from.
 
-All settings can be configured via environment variables. Copy the example file and modify as needed:
+A file that cannot be read prints a single line to standard error and exits with status 1:
 
-```bash
-cp .env.example .env
+```console
+$ PYTHONPATH=src python -m log_tally_cli tally no-such-file.log
+log-tally-cli: error: cannot read 'no-such-file.log': No such file or directory
+$ echo $?
+1
 ```
 
-See [`.env.example`](.env.example) for all available options. When using Docker, the `.env` file is automatically passed to the container.
+The quoted path is the path as typed. A usage error, such as a missing subcommand or a missing file argument, is reported by the argument parser with status 2.
 
-### Default Admin Account
+## Testing
 
-- Username: `admin`
-- Password: `admin`
+Install the test runner, at version 9.0.3 or newer:
 
-### Running Tests
-
-```bash
-make install       # Install all dependencies including test deps
-make test          # Run E2E tests (parallel)
-make test-slow     # Run tests with browser visible (slow-mo)
+```console
+$ python -m pip install "pytest>=9.0.3"
 ```
 
-See [tests/README.md](tests/README.md) for details.
+That floor is not optional: pytest releases before 9.0.3 build their root temporary directory from the predictable path `/tmp/pytest-of-{user}` (CVE-2025-71176), and the fixture directories the suite writes into are created under it. pytest 9 requires Python 3.10 or newer and no 8.x release carries the fix, so run the suite with a Python 3.10 or newer interpreter; the tool itself still runs on any Python 3.
 
-### Makefile Commands
+Run the suite from the repository root:
 
-```bash
-make help          # Show all available commands
-make install       # Install all dependencies (app + dev + test + Playwright)
-make install-app   # Install app dependencies only
-make run           # Run the Flask application
-make docker        # Build and run with Docker
-make docker-build  # Build Docker image
-make docker-run    # Run Docker container
-make test          # Run E2E tests (parallel)
-make test-slow     # Run tests with browser visible (slow-mo)
-make lint          # Format and lint code (auto-fix)
-make ci            # Run CI checks
-make clean         # Remove cache files
+```console
+$ PYTHONPATH=src python -m pytest
 ```
 
-## Tech Stack
-
-**Backend:** Flask, Flask-SQLAlchemy, Flask-WTF, Passlib, Bleach, Markdown2 \
-**Frontend:** Tailwind CSS v4, DaisyUI v5 \
-**Icons:** Tabler Icons
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Author
-
-**Doğukan Ürker** \
-[Website](https://dogukanurker.com) | [Email](mailto:dogukanurker@icloud.com)
-
----
-
-If you find this project useful, please consider giving it a star!
+The suite covers the three paths the tool promises: the success path, the `OTHER` bucket and the missing-file error.
