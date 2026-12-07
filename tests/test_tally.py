@@ -4,6 +4,9 @@ The three cases are the ones the tool promises: the success path, the ``OTHER``
 bucket for lines carrying no level, and the error for a file that cannot be read.
 """
 
+import errno
+import os
+
 from log_tally_cli.__main__ import main
 
 
@@ -56,3 +59,8 @@ def test_missing_file_exits_1_with_message(tmp_path, capsys):
     assert repr(str(missing)) in captured.err
     assert captured.out == ""
     assert len(captured.err.splitlines()) == 1
+    # The line is the whole message: the program prefix, the quoted path and the
+    # operating system's reason for the failure.
+    assert captured.err.splitlines() == [
+        f"log-tally-cli: error: cannot read {str(missing)!r}: {os.strerror(errno.ENOENT)}"
+    ]

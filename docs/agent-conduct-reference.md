@@ -58,13 +58,13 @@ Fidelity: verbatim
 
 ## Tool Reference
 
-A row in this table is one tool that this project's own materials name as used on the delivered files, as evidenced by a command the plan prescribes or `README.md` documents; a tool the project never calls gets no row, and no row is added to make the table look fuller. Each name is written exactly as the documented command invokes it, never as a distribution name or an internal label — which is why the delivered entry point appears as `python -m log_tally_cli` and not as `log-tally-cli`, a name that exists only as the parser's displayed program name, because no console script ships.
+A row in this table is one tool that this project's own materials name as used on the delivered files, as evidenced by a command `README.md` documents; a tool the project never calls gets no row, and no row is added to make the table look fuller. Each name is written exactly as the documented command invokes it, never as a distribution name or an internal label — which is why the delivered entry point appears as `python -m log_tally_cli` and not as `log-tally-cli`, a name that exists only as the parser's displayed program name, because no console script ships.
 
 | Tool | Purpose | Where it is used in this project |
 |------|---------|----------------------------------|
 | `python` | Runs the delivered package and the test suite; the interpreter the package targets (any current Python 3) | `PYTHONPATH=src python -m log_tally_cli tally <logfile>`, `PYTHONPATH=src python -m pytest` |
 | `python -m pip` | Installs the single development dependency; the tool itself is never installed | `python -m pip install pytest` |
-| `pytest` | Runs the three tests that cover the three named paths in 0.6.2.1 | `PYTHONPATH=src python -m pytest` from the repository root |
+| `pytest` | Runs the three tests in `tests/test_tally.py` that cover the three named paths | `PYTHONPATH=src python -m pytest` from the repository root |
 | `python -m log_tally_cli` | The delivered entry point: counts log entries by level for one file | `PYTHONPATH=src python -m log_tally_cli tally app.log` |
 
 ## How This Appendix Is Verified
